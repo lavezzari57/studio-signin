@@ -17,6 +17,7 @@ Live at: **https://lavezzari57.github.io/studio-signin/**
 | `studio.html` | The music studio sign-in (your original sheet, untouched) |
 | `ftc.html` | FTC robotics sign-in |
 | `calendar.html` | The program calendar |
+| `interns.html` | The Work Board: tasks Carlos and Nick post for interns and TRSs. Data in Supabase `intern_tasks` and `intern_task_log`; tasks with `source` `todo-carlos` or `todo-nick` are synced with their To Do apps by `source_ref` |
 | `theme.css` | **The one knob.** Shared look: colors, fonts, the "Studio Sticker" shape language |
 | `config.js` | **The control panel.** Supabase connection, staff code, and the list of programs/tiles |
 | `staffbar.js` | The shared top bar (home button, title, staff unlock) every sheet uses |
