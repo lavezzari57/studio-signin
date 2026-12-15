@@ -94,6 +94,9 @@ h2.title{ font-family:var(--display); font-weight:800; font-variation-settings:"
 .meta{ display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
 .from{ display:inline-flex; align-items:center; height:30px; padding:0 12px; border:1.5px solid var(--rule); border-radius:999px; background:var(--o); color:var(--chip-ink); font-size:14px; font-weight:700; }
 .tag{ display:inline-flex; align-items:center; height:30px; padding:0 10px; border:1.5px solid var(--hair); font-family:var(--mono); font-size:12.5px; font-weight:500; color:var(--soft); letter-spacing:.01em; }
+.for.trs{ color:var(--paper); }
+.for{ display:inline-flex; align-items:center; height:30px; padding:0 12px; border:1.5px solid var(--rule); background:var(--w); color:var(--chip-ink); font-size:14px; font-weight:800; }
+.warnline{ color:var(--warn) !important; font-weight:700; }
 .tag.pri{ border-color:var(--warn); color:var(--warn); font-weight:600; }
 .tag.late{ border-color:var(--warn); color:var(--warn); }
 .who{ margin-top:6px; font-size:15px; color:var(--soft); }
@@ -172,6 +175,9 @@ TTCBar.mount("Kings Highway Teen Tech Center");
 const TABLE = "intern_tasks", LOG = "intern_task_log";
 const KINDS = ["Space", "Tech", "Creative", "Front desk", "Admin", "Other"];
 const TIMES = ["10 min", "30 min", "1 hour+"];
+/* who can do it: interns are the teens (LOTs, Teen Techies); TRSs are the adult BPL staff */
+const WHO = { intern:"Interns", both:"Interns + TRSs", trs:"TRS only" };
+const WHOC = { intern:"var(--yel)", both:"var(--mint)", trs:"var(--ink)" };
 const STAFF = ["Carlos", "Nick", "Kenneth"];
 const OWNERC = { Carlos:"var(--sal)", Nick:"var(--lav)", Kenneth:"var(--leaf)" };
 const DEMO = /[?&]demo=1\b/.test(location.search);
@@ -184,8 +190,9 @@ const pad = n => String(n).padStart(2, "0");
 const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
 
 let tasks = [], online = null, lastLoad = null, recentNames = [];
-let fFrom = lsGet("wb-from") || "Everyone", fTime = "Any", tab = "open";
-if (!["Everyone", "Carlos", "Nick"].includes(fFrom)) fFrom = "Everyone";
+let fFrom = lsGet("wb-from") || "Everyone", fTime = "Any", fWho = lsGet("wb-who") || "Any", tab = "open";
+if (!["Any", "intern", "trs"].includes(fWho)) fWho = "Any";
+if (!["Everyone", ...STAFF].includes(fFrom)) fFrom = "Everyone";
 
 /* ?demo=1: sample tasks for previews. Nothing is read from or written to the real board. */
 if (DEMO) {
@@ -194,9 +201,12 @@ if (DEMO) {
   let n = 100;
   const T = (o) => Object.assign({ id: String(++n), details: "", category: "Space", minutes: "30 min", repeatable: false, status: "open", archived: false, created_at: ago(50 - n), priority: 0, due: null }, o);
   tasks = [
-    T({ title: "Reset the podcast room after Saturday", details: "Mics back on stands, cables coiled, chairs out of the booth.", owner: "Carlos", priority: 1, due: inDays(0) }),
-    T({ title: "Restock the 3D printer filament shelf", details: "PLA in the bins by color. Tell Nick if any color is under two rolls.", owner: "Nick", category: "Tech", minutes: "10 min" }),
-    T({ title: "Update the January events flyer", details: "Swap in the new workshop dates. Template is on the front desk Mac.", owner: "Carlos", category: "Creative", minutes: "1 hour+", due: inDays(3) }),
+    T({ title: "Reset the podcast room after Saturday", details: "Mics back on stands, cables coiled, chairs out of the booth.", owner: "Carlos", priority: 1, due: inDays(0), who: "intern" }),
+    T({ title: "Shred the old sign-in sheets from the fall", details: "Box under the front desk. They have teen names and phone numbers on them.", owner: "Nick", category: "Admin", minutes: "1 hour+", who: "trs" }),
+    T({ title: "Set up for karaoke night", details: "Speaker, two mics, the TV on the lyrics site.", owner: "Carlos", category: "Space", who: "both", due: inDays(1) }),
+    T({ title: "Restock the 3D printer filament shelf", details: "PLA in the bins by color. Tell Nick if any color is under two rolls.", owner: "Nick", category: "Tech", minutes: "10 min", who: "intern" }),
+    T({ title: "Update the January events flyer", details: "Swap in the new workshop dates. Template is on the front desk Mac.", owner: "Carlos", category: "Creative", minutes: "1 hour+", due: inDays(3), who: "intern" }),
+    T({ title: "Draft the thank you email to Genspace", owner: "Carlos", category: "Admin", minutes: "30 min", who: "trs" }),
     T({ title: "Wipe down the gaming stations", owner: "Nick", minutes: "10 min", repeatable: true }),
     T({ title: "Label the new MIDI keyboards", owner: "Carlos", category: "Tech", status: "taken", taken_by: "Jordan R.", taken_at: ago(2) }),
     T({ title: "Count headphones in the music studio", owner: "Nick", minutes: "10 min", status: "taken", taken_by: "Maya L.", taken_at: ago(1) }),
@@ -234,6 +244,7 @@ const dueTxt = d => d ? new Date(d + "T12:00").toLocaleDateString(undefined, { w
 function metaFor(t) {
   const o = ownerOf(t), bits = [];
   if (o) bits.push(`<span class="from" style="--o:${OWNERC[o] || "var(--stone)"}">from ${esc(o)}</span>`);
+  if (WHO[t.who]) bits.push(`<span class="for ${esc(t.who)}" style="--w:${WHOC[t.who]}">${esc(WHO[t.who])}</span>`);
   if (t.priority === 1) bits.push(`<span class="tag pri">PRIORITY</span>`);
   if (t.due) bits.push(`<span class="tag${t.due < todayKey() && t.status !== "done" ? " late" : ""}">due ${esc(dueTxt(t.due))}</span>`);
   if (t.minutes) bits.push(`<span class="tag">${esc(t.minutes)}</span>`);
@@ -244,7 +255,7 @@ function metaFor(t) {
 const staffActs = t => TTC.isStaff() ? `<div class="staffacts"><button class="link" data-edit="${t.id}">Edit</button><button class="link warn" data-rm="${t.id}">Remove</button></div>` : "";
 
 function render() {
-  const pass = t => (fFrom === "Everyone" || ownerOf(t) === fFrom) && (fTime === "Any" || t.minutes === fTime);
+  const pass = t => (fFrom === "Everyone" || ownerOf(t) === fFrom) && (fTime === "Any" || t.minutes === fTime) && (fWho === "Any" || !t.who || t.who === "both" || t.who === fWho);
   const sortOpen = (a, b) => (a.priority === 1 ? 0 : 1) - (b.priority === 1 ? 0 : 1) || String(a.due || "9999").localeCompare(String(b.due || "9999")) || String(a.created_at).localeCompare(String(b.created_at));
   const open  = tasks.filter(t => t.status === "open" && pass(t)).sort(sortOpen);
   const doing = tasks.filter(t => t.status === "taken" && pass(t)).sort((a, b) => String(a.taken_at).localeCompare(String(b.taken_at)));
@@ -280,7 +291,7 @@ function render() {
     </article>`).join("");
 
   const anyOpen = tasks.some(t => t.status === "open");
-  const filtered = fFrom !== "Everyone" || fTime !== "Any";
+  const filtered = fFrom !== "Everyone" || fTime !== "Any" || fWho !== "Any";
   const chip = (key, o, cur, label, c, cls = "") => `<button class="chip ${cls}" data-f="${key}" data-o="${esc(o)}" aria-pressed="${cur === o}"${c ? ` style="--c:${c}"` : ""}>${esc(label)}</button>`;
   const tabBtn = (id, label, n, c) => `<button role="tab" data-tab="${id}" aria-selected="${tab === id}" style="--c:${c}">${label} <span class="n">${n}</span></button>`;
   const col = (id, label, c, n, html, emptyMsg) => `<section class="col${tab === id ? " on" : ""}" style="--c:${c}" aria-label="${label}"><h3>${label} <span class="n">${n}</span></h3><div class="list">${html || `<div class="empty">${emptyMsg}</div>`}</div></section>`;
@@ -290,7 +301,7 @@ function render() {
     <header class="top">
       <div>
         <h2 class="title">work<br>board</h2>
-        <p class="lede">Tasks from <b>Carlos</b> and <b>Nick</b>. Take one, finish it, leave a note.</p>
+        <p class="lede">Tasks from <b>Carlos</b>, <b>Nick</b> and <b>Kenneth</b>. Take one, finish it, leave a note.</p>
       </div>
       <div class="boxes">
         <div class="box" style="--c:var(--sal)"><div class="lab">today</div><div class="val">${esc(today)}</div></div>
@@ -308,7 +319,8 @@ function render() {
       </div>
     </header>
     <div class="bar">
-      <div class="grp"><span>from</span>${chip("from", "Everyone", fFrom, "everyone", "", "all")}${chip("from", "Carlos", fFrom, "Carlos", OWNERC.Carlos)}${chip("from", "Nick", fFrom, "Nick", OWNERC.Nick)}</div>
+      <div class="grp"><span>for</span>${chip("who", "Any", fWho, "everyone", "", "all")}${chip("who", "intern", fWho, "interns", WHOC.intern)}${chip("who", "trs", fWho, "TRSs", "", "all")}</div>
+      <div class="grp"><span>from</span>${chip("from", "Everyone", fFrom, "everyone", "", "all")}${chip("from", "Carlos", fFrom, "Carlos", OWNERC.Carlos)}${chip("from", "Nick", fFrom, "Nick", OWNERC.Nick)}${chip("from", "Kenneth", fFrom, "Kenneth", OWNERC.Kenneth)}</div>
       <div class="grp"><span>time</span>${chip("time", "Any", fTime, "any", "", "all")}${TIMES.map(o => chip("time", o, fTime, o, "var(--mint)")).join("")}</div>
       <span class="sp"></span>
       ${TTC.isStaff() ? `<button class="add" id="add">Add a task</button>` : ""}
@@ -321,14 +333,14 @@ function render() {
     </div>
     <div class="footer">
       <span class="${online === false ? "bad" : ""}"><span class="dot"></span>${DEMO ? "Preview with sample tasks. Nothing here is saved." : online === false ? "Can't reach the board. Check the WiFi." : "Live" + (lastLoad ? ", updated " + lastLoad.toLocaleTimeString(undefined, { hour:"numeric", minute:"2-digit" }) : "")}</span>
-      <span>Tasks from Carlos and Nick clear off their own to-do lists when they're done here.</span>
+      <span>Tasks sent from staff to-do lists clear off those lists when they're done here.</span>
     </div>`;
   wire();
 }
 
 const byId = id => tasks.find(t => t.id === id);
 function wire() {
-  app.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { if (b.dataset.f === "from") { fFrom = b.dataset.o; lsSet("wb-from", fFrom); } else fTime = b.dataset.o; render(); });
+  app.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { if (b.dataset.f === "from") { fFrom = b.dataset.o; lsSet("wb-from", fFrom); } else if (b.dataset.f === "who") { fWho = b.dataset.o; lsSet("wb-who", fWho); } else fTime = b.dataset.o; render(); });
   app.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); });
   app.querySelectorAll("[data-take]").forEach(b => b.onclick = () => takeFlow(byId(b.dataset.take)));
   app.querySelectorAll("[data-done]").forEach(b => b.onclick = () => doneFlow(byId(b.dataset.done)));
@@ -354,6 +366,7 @@ function takeFlow(t) {
   const names = [mine, ...recentNames].filter((n, i, a) => n && a.findIndex(x => x.toLowerCase() === n.toLowerCase()) === i).slice(0, 8);
   TTCBar.modal(`
     <h2 class="mh">${esc(t.title)}</h2>
+    ${t.who === "trs" ? `<p class="ms warnline">This one is for TRSs only. Interns, grab a different one.</p>` : ""}
     <p class="ms">Who's taking it?</p>
     ${names.length ? `<div class="chips mchips">${names.map(n => `<button type="button" class="chip" data-n="${esc(n)}">${esc(n)}</button>`).join("")}</div>` : ""}
     <label class="cf"><span>your name</span><input type="text" id="n" autocomplete="off" autocapitalize="words" placeholder="first and last" value="${esc(mine)}"></label>
@@ -411,14 +424,15 @@ async function putBack(t) {
 
 /* ---- staff: add, edit, remove ---- */
 function editor(t) {
-  const s = t || { title:"", details:"", category:"", minutes:"", owner: lsGet("wb-owner"), repeatable:false, due:"", priority:null };
-  let kind = s.category || "", mins = s.minutes || "", by = ownerOf(s) || "";
-  const chips = (arr, cur, k) => arr.map(o => `<button type="button" class="chip" data-k="${k}" data-o="${esc(o)}" aria-pressed="${cur === o}">${esc(o)}</button>`).join("");
+  const s = t || { title:"", details:"", category:"", minutes:"", who:"", owner: lsGet("wb-owner"), repeatable:false, due:"", priority:null };
+  let kind = s.category || "", mins = s.minutes || "", by = ownerOf(s) || "", who = s.who || "";
+  const chips = (arr, cur, k, lab) => arr.map(o => `<button type="button" class="chip" data-k="${k}" data-o="${esc(o)}" aria-pressed="${cur === o}">${esc(lab ? lab[o] : o)}</button>`).join("");
   TTCBar.modal(`
     <h2 class="mh">${t ? "Edit task" : "New task"}</h2>
     <label class="cf"><span>task</span><input type="text" id="t-title" maxlength="200" value="${esc(s.title)}" placeholder="Restock the printer paper"></label>
     <label class="cf"><span>details (optional)</span><textarea id="t-det" placeholder="Where things are and what done looks like">${esc(s.details || "")}</textarea></label>
     <div class="cf"><span>from</span><div class="chips">${chips(STAFF, by, "by")}</div></div>
+    <div class="cf"><span>who can do it</span><div class="chips">${chips(Object.keys(WHO), who, "who", WHO)}</div></div>
     <div class="cf"><span>how long</span><div class="chips">${chips(TIMES, mins, "time")}</div></div>
     <div class="cf"><span>kind</span><div class="chips">${chips(KINDS, kind, "kind")}</div></div>
     <label class="cf"><span>due (optional)</span><input type="date" id="t-due" value="${esc(s.due || "")}"></label>
@@ -429,15 +443,16 @@ function editor(t) {
   () => {
     document.querySelectorAll("[data-k]").forEach(b => b.onclick = () => {
       const k = b.dataset.k, o = b.dataset.o;
-      if (k === "time") mins = mins === o ? "" : o; else if (k === "kind") kind = kind === o ? "" : o; else by = by === o ? "" : o;
-      const cur = k === "time" ? mins : k === "kind" ? kind : by;
+      if (k === "time") mins = mins === o ? "" : o; else if (k === "kind") kind = kind === o ? "" : o; else if (k === "who") who = who === o ? "" : o; else by = by === o ? "" : o;
+      const cur = k === "time" ? mins : k === "kind" ? kind : k === "who" ? who : by;
       document.querySelectorAll(`[data-k="${k}"]`).forEach(x => x.setAttribute("aria-pressed", x.dataset.o === cur));
     });
     const save = document.getElementById("save");
     save.onclick = async () => {
       const title = document.getElementById("t-title").value.trim();
       if (!title) { document.getElementById("e").textContent = "Give the task a name."; return; }
-      const row = { title, details: document.getElementById("t-det").value.trim() || null, category: kind || null, minutes: mins || null,
+      if (!who) { document.getElementById("e").textContent = "Pick who can do it: interns, TRSs, or both."; return; }
+      const row = { title, details: document.getElementById("t-det").value.trim() || null, category: kind || null, minutes: mins || null, who,
         owner: by || null, added_by: by || null, due: document.getElementById("t-due").value || null,
         priority: document.getElementById("t-pri").checked ? 1 : null, repeatable: document.getElementById("t-rep").checked };
       save.disabled = true;
