@@ -10,7 +10,7 @@ Every task needs a **who** and a **time** before it is posted. Make the call you
 
 - **`intern`**: the teens who work here (LOTs and Teen Techies). Hands-on jobs with nothing sensitive in them: making or updating flyers, cleaning or resetting a room, laminating, printing, labeling, restocking supplies, charging devices, organizing a shelf, sorting lost and found.
 - **`both`**: running the space and its programs, where an intern or a TRS can do it. Setting up or breaking down for a program or event (karaoke, the music studio, open mic, a workshop), getting gear ready, helping at the front during a program, taking photos at an event.
-- **`trs`**: the adult BPL staff (Teen Resource Specialists). Anything above a teen's responsibility: filing or shredding papers, scanning documents with personal or sensitive information, anything with teen or family contact info, drafting emails or proposals to funders and partners, planning outreach, scheduling meetings, taking inventory of equipment, anything involving money, purchases, keys or reports.
+- **`trs`**: the adult BPL staff (Technology Resource Specialists). Anything above a teen's responsibility: filing or shredding papers, scanning documents with personal or sensitive information, anything with teen or family contact info, drafting emails or proposals to funders and partners, planning outreach, scheduling meetings, taking inventory of equipment, anything involving money, purchases, keys or reports.
 
 When it's between `intern` and `both`, pick `both`. When it's between `both` and `trs`, or anything sensitive is involved, pick `trs`.
 
